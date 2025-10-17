@@ -116,6 +116,9 @@
     <property name="text">
      <string>OK</string>
     </property>
+    <property name="flat">
+     <bool>false</bool>
+    </property>
    </widget>
    <widget class="QPushButton" name="btnCancel">
     <property name="geometry">
