@@ -1,7 +1,15 @@
-#ifndef MAINWINDOW_H
-#define MAINWINDOW_H
+#pragma once
 
 #include <QMainWindow>
+#include <memory>
+
+namespace core {
+    class BacktestEngine;
+}
+
+namespace report {
+    class ReportGenerator;
+}
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -9,19 +17,67 @@ class MainWindow;
 }
 QT_END_NAMESPACE
 
+/**
+ * @brief Main application window for Backtest Trading Simulator
+ * 
+ * Qt-based GUI that interacts with core layer through signals/slots.
+ * Contains controls for data loading, strategy selection, and backtest execution.
+ */
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
 private slots:
-    void on_btnOk_Clicked();
-    void on_btnCancel_Clicked();
+    /**
+     * @brief Handle Load Data button click
+     */
+    void onLoadDataClicked();
+
+    /**
+     * @brief Handle Select Strategy button click
+     */
+    void onSelectStrategyClicked();
+
+    /**
+     * @brief Handle Run Backtest button click
+     */
+    void onRunBacktestClicked();
+
+    /**
+     * @brief Handle Export Results button click
+     */
+    void onExportResultsClicked();
+
+    /**
+     * @brief Update progress bar during backtest
+     */
+    void updateProgress();
 
 private:
     Ui::MainWindow *ui;
+    
+    std::unique_ptr<core::BacktestEngine> m_backtestEngine;
+    std::unique_ptr<report::ReportGenerator> m_reportGenerator;
+
+    QString m_currentDataPath;
+    QString m_currentStrategy;
+
+    /**
+     * @brief Initialize UI components and connections
+     */
+    void setupUI();
+
+    /**
+     * @brief Display backtest results in charts
+     */
+    void displayResults();
+
+    /**
+     * @brief Update status bar message
+     */
+    void setStatus(const QString& message);
 };
-#endif // MAINWINDOW_H
