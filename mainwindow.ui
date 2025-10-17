@@ -100,7 +100,7 @@
    <widget class="QPushButton" name="btnOk">
     <property name="geometry">
      <rect>
-      <x>210</x>
+      <x>200</x>
       <y>190</y>
       <width>81</width>
       <height>31</height>
