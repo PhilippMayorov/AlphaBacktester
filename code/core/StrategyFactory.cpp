@@ -5,6 +5,7 @@ namespace core {
 
 std::unique_ptr<Strategy> StrategyFactory::createStrategy(const std::string& strategyName)
 {
+     // Match strategy name and create corresponding instance
     if (strategyName == "SMA" || strategyName == "SMA Crossover") {
         return std::make_unique<SMAStrategy>();
     }
@@ -18,6 +19,7 @@ std::unique_ptr<Strategy> StrategyFactory::createStrategy(const std::string& str
 
 std::vector<std::string> StrategyFactory::getAvailableStrategies()
 {
+    // Provide a list of all strategy names supported by the factory
     return {
         "SMA Crossover",
         "Buy and Hold"

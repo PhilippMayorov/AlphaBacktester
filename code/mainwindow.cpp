@@ -12,6 +12,7 @@
 #include <QFileInfo>
 #include <QDebug>
 
+// MainWindow Implementation
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
@@ -47,6 +48,7 @@ void MainWindow::setupUI()
     ui->btnExportResults->setEnabled(false);
 }
 
+// Slot Implementations
 void MainWindow::onLoadDataClicked()
 {
     // Construct path to project's data directory
@@ -155,6 +157,7 @@ void MainWindow::onRunBacktestClicked()
 
 void MainWindow::onExportResultsClicked()
 {
+     // Let user choose export directory
     QString dirPath = QFileDialog::getExistingDirectory(
         this,
         "Select Export Directory",
@@ -172,6 +175,7 @@ void MainWindow::onExportResultsClicked()
 
 void MainWindow::updateProgress()
 {
+    // Update progress bar based on engine progress
     double progress = m_backtestEngine->getProgress();
     ui->progressBar->setValue(static_cast<int>(progress * 100));
 }
@@ -186,5 +190,6 @@ void MainWindow::displayResults()
 
 void MainWindow::setStatus(const QString& message)
 {
+    // Update the status bar text
     statusBar()->showMessage(message);
 }

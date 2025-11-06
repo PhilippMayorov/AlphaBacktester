@@ -7,6 +7,7 @@ Portfolio::Portfolio(double initialCash)
     : m_cash(initialCash)
     , m_initialCash(initialCash)
 {
+    // Initialize the equity curve with the starting cash value
     m_equityCurve.push_back(initialCash);
 }
 
@@ -51,6 +52,7 @@ bool Portfolio::sell(const std::string& symbol, int shares, double price)
         return false; // Position not found or insufficient shares
     }
 
+     // Add cash from the sale
     m_cash += shares * price;
     pos->shares -= shares;
 
@@ -66,6 +68,7 @@ bool Portfolio::sell(const std::string& symbol, int shares, double price)
 
 void Portfolio::updatePrices(const std::string& symbol, double currentPrice)
 {
+     // Update the current market price of an existing position
     Position* pos = findPosition(symbol);
     if (pos) {
         pos->currentPrice = currentPrice;
@@ -74,11 +77,13 @@ void Portfolio::updatePrices(const std::string& symbol, double currentPrice)
 
 double Portfolio::getCash() const
 {
+    // Return available cash balance
     return m_cash;
 }
 
 double Portfolio::getEquity() const
 {
+     // Calculate total equity = cash + value of all open positions
     double equity = m_cash;
 
     for (const auto& pos : m_positions) {
@@ -90,29 +95,35 @@ double Portfolio::getEquity() const
 
 const std::vector<Position>& Portfolio::getPositions() const
 {
+     // Return the list of all current positions
     return m_positions;
 }
 
 const std::vector<double>& Portfolio::getEquityCurve() const
 {
+    // Return recorded equity values over time
     return m_equityCurve;
 }
 
 void Portfolio::recordEquity()
 {
+    // Save the current equity value to the equity curve
     m_equityCurve.push_back(getEquity());
 }
 
 double Portfolio::getTotalPnL() const
 {
+    // Compute profit or loss relative to the initial investment
     return getEquity() - m_initialCash;
 }
 
 Position* Portfolio::findPosition(const std::string& symbol)
 {
+    // Search for an existing position by symbol name
     auto it = std::find_if(m_positions.begin(), m_positions.end(),
                           [&symbol](const Position& p) { return p.symbol == symbol; });
 
+    // Return pointer to position if found, otherwise nullptr                      
     return (it != m_positions.end()) ? &(*it) : nullptr;
 }
 
