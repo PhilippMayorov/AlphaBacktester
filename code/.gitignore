@@ -7,7 +7,7 @@ build*/
 cmake-build-*/
 out/
 .github/
-
+.vscode/
 
 # DO NOT ignore .github/ - keep instructions
 
