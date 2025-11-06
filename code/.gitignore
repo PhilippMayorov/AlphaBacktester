@@ -3,6 +3,7 @@
 
 build/
 .github/
+.vscode/
 
 *~
 *.autosave
