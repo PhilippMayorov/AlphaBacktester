@@ -6,19 +6,21 @@ ExecutionSimulator::ExecutionSimulator(double slippagePercent, double commission
     : m_slippagePercent(slippagePercent)
     , m_commissionPerTrade(commissionPerTrade)
 {
+    // Constructor initializes slippage and commission values
 }
 
 ExecutionSimulator::~ExecutionSimulator() = default;
 
 double ExecutionSimulator::applySlippage(double idealPrice, bool isBuy) const
 {
+    // Convert slippage percentage to multiplier
     double slippageFactor = 1.0 + (m_slippagePercent / 100.0);
 
     if (isBuy) {
-        // Buy at slightly higher price (unfavorable)
+        // When buying, assume execution happens at a slightly higher price
         return idealPrice * slippageFactor;
     } else {
-        // Sell at slightly lower price (unfavorable)
+        // When selling, assume execution happens at a slightly lower price
         return idealPrice / slippageFactor;
     }
 }
@@ -34,21 +36,25 @@ double ExecutionSimulator::calculateCommission(int shares, double price) const
 
 void ExecutionSimulator::setSlippage(double slippagePercent)
 {
+    // Update slippage value (in percent)
     m_slippagePercent = slippagePercent;
 }
 
 void ExecutionSimulator::setCommission(double commissionPerTrade)
 {
+    // Update fixed commission cost per trade
     m_commissionPerTrade = commissionPerTrade;
 }
 
 double ExecutionSimulator::getSlippage() const
 {
+    // Return current slippage setting
     return m_slippagePercent;
 }
 
 double ExecutionSimulator::getCommission() const
 {
+    // Return current commission setting
     return m_commissionPerTrade;
 }
 

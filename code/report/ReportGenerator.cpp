@@ -17,8 +17,9 @@ PerformanceMetrics ReportGenerator::generateMetrics(const core::Portfolio& portf
 
     const auto& equityCurve = portfolio.getEquityCurve();
     
+    // Ensure there is enough data to calculate metrics
     if (equityCurve.size() < 2) {
-        return metrics; // Not enough data
+        return metrics; 
     }
 
     double initialEquity = equityCurve.front();
@@ -51,6 +52,7 @@ bool ReportGenerator::exportEquityCurve(const std::vector<double>& equityCurve,
         return false;
     }
 
+     // Write equity data to CSV file
     file << "Period,Equity\n";
     for (size_t i = 0; i < equityCurve.size(); ++i) {
         file << i << "," << equityCurve[i] << "\n";
@@ -68,6 +70,7 @@ bool ReportGenerator::exportSummary(const PerformanceMetrics& metrics,
         return false;
     }
 
+    // Write performance summary report
     file << "=== Backtest Performance Summary ===\n\n";
     file << "Final Equity: $" << metrics.finalEquity << "\n";
     file << "Total Return: " << metrics.totalReturn << "%\n";
@@ -89,8 +92,8 @@ bool ReportGenerator::exportTrades(const core::Portfolio& portfolio,
         return false;
     }
 
+     // Write position details and P&L to CSV
     file << "Symbol,Shares,Entry Price,Current Price,P&L\n";
-
     for (const auto& pos : portfolio.getPositions()) {
         double pnl = (pos.currentPrice - pos.entryPrice) * pos.shares;
         file << pos.symbol << ","
@@ -113,6 +116,7 @@ double ReportGenerator::calculateMaxDrawdown(const std::vector<double>& equityCu
     double maxDrawdown = 0.0;
     double peak = equityCurve[0];
 
+    // Track the largest decline from any historical peak
     for (double equity : equityCurve) {
         if (equity > peak) {
             peak = equity;
