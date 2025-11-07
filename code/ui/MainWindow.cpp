@@ -314,8 +314,8 @@ void MainWindow::displayResults()
     html += "<!DOCTYPE HTML>";
     html += "<html><head><style>";
     html += "body { font-family: Arial, sans-serif; margin: 10px; }";
-    html += "h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 5px; }";
-    html += "h3 { color: #34495e; margin-top: 20px; }";
+    html += "h2 { color: white; border-bottom: 2px solid #3498db; padding-bottom: 5px; }";
+    html += "h3 { color: white; margin-top: 20px; }";
     html += ".summary { background-color: #ecf0f1; padding: 15px; border-radius: 5px; margin: 10px 0; }";
     html += ".metric { margin: 8px 0; }";
     html += ".label { font-weight: bold; color: #2c3e50; }";
@@ -348,15 +348,23 @@ void MainWindow::displayResults()
     if (tradeCount > 0) {
         html += "<h3>Trade History</h3>";
         html += "<table>";
-        html += "<tr><th>Timestamp</th><th>Action</th><th>Quantity</th><th>Price</th><th>Cash</th><th>Equity</th><th>P&L</th></tr>";
+        html += "<tr><th>Timestamp</th><th>Action</th><th>Quantity</th><th>Price</th><th>Cash</th><th>Equity</th><th>Cumulative P&L</th><th>Trade P&L</th></tr>";
         
-        for (const auto& trade : trades) {
+        double previousPnL = 0.0;  // Track P&L from previous trade
+        
+        for (size_t i = 0; i < trades.size(); ++i) {
+            const auto& trade = trades[i];
+            
             // Format timestamp
             QDateTime dt = QDateTime::fromSecsSinceEpoch(trade.timestamp);
             QString timeStr = dt.toString("yyyy-MM-dd hh:mm");
             
             // Format action with color
             QString actionClass = (trade.action == "BUY") ? "buy" : "sell";
+            
+            // Calculate individual trade P&L (change from previous trade)
+            double tradePnL = trade.pnl - previousPnL;
+            previousPnL = trade.pnl;
             
             html += "<tr>";
             html += QString("<td>%1</td>").arg(timeStr);
@@ -368,10 +376,25 @@ void MainWindow::displayResults()
             html += QString("<td class='%1'>$%2</td>")
                         .arg(trade.pnl < 0 ? "negative" : "")
                         .arg(trade.pnl, 0, 'f', 2);
+            html += QString("<td class='%1'>$%2</td>")
+                        .arg(tradePnL < 0 ? "negative" : "")
+                        .arg(tradePnL, 0, 'f', 2);
             html += "</tr>";
         }
         
         html += "</table>";
+        
+        // Overall P&L Summary at the bottom
+        double overallPnL = endingEquity - startingEquity;
+        html += "<div style='margin-top: 20px; padding: 15px; background-color: #ecf0f1; border-radius: 5px;'>";
+        html += "<h3 style='margin-top: 0;' class='label'>Overall Summary</h3>";
+        html += QString("<div class='metric'><span class='label'>Total Profit/Loss:</span> <span class='value%1'>$%2</span></div>")
+                    .arg(overallPnL < 0 ? " negative" : "")
+                    .arg(overallPnL, 0, 'f', 2);
+        html += QString("<div class='metric'><span class='label'>Return on Investment:</span> <span class='value%1'>%2%</span></div>")
+                    .arg(totalReturn < 0 ? " negative" : "")
+                    .arg(totalReturn, 0, 'f', 2);
+        html += "</div>";
     } else {
         html += "<h3>Trade History</h3>";
         html += "<p><i>No trades were executed during this backtest period.</i></p>";

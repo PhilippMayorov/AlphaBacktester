@@ -110,14 +110,17 @@ bool BacktestEngine::run()
             
             for (const auto& pos : positions) {
                 if (pos.symbol == symbol && pos.shares > 0) {
-                    bool success = m_portfolio->sell(symbol, pos.shares, bar.close);
+                    // Capture the quantity BEFORE selling (portfolio modifies position)
+                    int sharesToSell = pos.shares;
+                    
+                    bool success = m_portfolio->sell(symbol, sharesToSell, bar.close);
                     
                     if (success) {
-                        // Record the trade
+                        // Record the trade with the correct quantity
                         Trade trade;
                         trade.timestamp = bar.timestamp;
                         trade.action = "SELL";
-                        trade.quantity = pos.shares;
+                        trade.quantity = sharesToSell;  // Use captured value, not pos.shares
                         trade.price = bar.close;
                         trade.cash = m_portfolio->getCash();
                         trade.equity = m_portfolio->getEquity();
