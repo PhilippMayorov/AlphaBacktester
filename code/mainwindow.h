@@ -5,9 +5,12 @@
 #include <vector>
 #include <utility>
 
+class ChartWidget;
+
 namespace core {
     class BacktestEngine;
     class TradingStrategy;
+    class HistoricalData;
 }
 
 namespace report {
@@ -66,6 +69,10 @@ private:
     std::unique_ptr<core::BacktestEngine> m_backtestEngine;
     std::unique_ptr<report::ReportGenerator> m_reportGenerator;
     std::unique_ptr<core::TradingStrategy> m_selectedStrategy;
+    std::unique_ptr<core::HistoricalData> m_historicalData;
+
+    ChartWidget *m_priceChart;
+    ChartWidget *m_equityChart;
 
     QString m_currentDataPath;
     QString m_currentStrategy;
@@ -85,4 +92,7 @@ private:
      * @brief Update status bar message
      */
     void setStatus(const QString& message);
+    void displayPriceChart();
+
+private:
 };

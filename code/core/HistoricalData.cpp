@@ -89,9 +89,24 @@ bool HistoricalData::isValid() const
 
 std::time_t HistoricalData::parseDate(const std::string& dateStr) const
 {
-    // TODO: Implement proper date parsing (ISO 8601 or custom format)
-    // Currently returns 0 as a placeholder
-    return 0;
+    // Parse date in format: YYYY-MM-DD
+    std::tm tm = {};
+    std::istringstream ss(dateStr);
+    
+    // Parse year, month, day
+    char delimiter;
+    ss >> tm.tm_year >> delimiter >> tm.tm_mon >> delimiter >> tm.tm_mday;
+    
+    // Adjust for tm structure expectations
+    tm.tm_year -= 1900;  // tm_year is years since 1900
+    tm.tm_mon -= 1;       // tm_mon is 0-11 (January = 0)
+    tm.tm_hour = 12;      // Set to noon to avoid timezone issues
+    tm.tm_min = 0;
+    tm.tm_sec = 0;
+    tm.tm_isdst = -1;     // Let mktime determine DST
+    
+    // Convert to time_t
+    return std::mktime(&tm);
 }
 
 } // namespace core

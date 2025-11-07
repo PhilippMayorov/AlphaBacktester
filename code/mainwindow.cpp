@@ -1,9 +1,11 @@
 #include "MainWindow.h"
 #include "ui_mainwindow.h"
 #include "StrategyParameterDialog.h"
+#include "ChartWidget.h"
 #include "./core/BacktestEngine.h"
 #include "./core/Strategy.h"
 #include "./core/StrategyFactory.h"
+#include "./core/HistoricalData.h"
 #include "./report/ReportGenerator.h"
 
 #include <QFileDialog>
@@ -20,6 +22,9 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
     , m_backtestEngine(std::make_unique<core::BacktestEngine>())
     , m_reportGenerator(std::make_unique<report::ReportGenerator>())
+    , m_historicalData(std::make_unique<core::HistoricalData>())
+    , m_priceChart(nullptr)
+    , m_equityChart(nullptr)
 {
     ui->setupUi(this);
     setupUI();
@@ -34,6 +39,37 @@ void MainWindow::setupUI()
 {
     // Set window title
     setWindowTitle("Backtest Trading Simulator");
+
+    // Create chart widgets and embed them in the tab widget
+    m_priceChart = new ChartWidget(this);
+    m_equityChart = new ChartWidget(this);
+
+    // Replace placeholder labels with actual chart widgets
+    QVBoxLayout *priceLayout = qobject_cast<QVBoxLayout*>(ui->tabPriceChart->layout());
+    if (priceLayout) {
+        // Remove the placeholder label
+        QLayoutItem *item = priceLayout->takeAt(0);
+        if (item && item->widget()) {
+            delete item->widget();
+        }
+        delete item;
+        
+        // Add the chart widget
+        priceLayout->addWidget(m_priceChart);
+    }
+
+    QVBoxLayout *equityLayout = qobject_cast<QVBoxLayout*>(ui->tabEquityCurve->layout());
+    if (equityLayout) {
+        // Remove the placeholder label
+        QLayoutItem *item = equityLayout->takeAt(0);
+        if (item && item->widget()) {
+            delete item->widget();
+        }
+        delete item;
+        
+        // Add the chart widget
+        equityLayout->addWidget(m_equityChart);
+    }
 
     // Connect button signals to slots
     connect(ui->btnLoadData, &QPushButton::clicked, this, &MainWindow::onLoadDataClicked);
@@ -83,11 +119,33 @@ void MainWindow::onLoadDataClicked()
         qDebug() << "Selected file:" << fileName;
         qDebug() << "Full path:" << filePath;
         
-        setStatus("Data loaded: " + fileName);
-        ui->btnSelectStrategy->setEnabled(true);
+        // Load historical data
+        bool success = m_historicalData->loadFromCSV(filePath.toStdString());
         
-        QMessageBox::information(this, "Success", 
-            "Historical data loaded successfully!\n\nFile: " + fileName);
+        if (success && m_historicalData->isValid()) {
+            setStatus("Data loaded: " + fileName);
+            ui->btnSelectStrategy->setEnabled(true);
+            
+            // Automatically display price chart
+            displayPriceChart();
+            
+            // Switch to the Price Chart tab
+            ui->tabWidget->setCurrentIndex(0);
+            
+            QMessageBox::information(this, "Success", 
+                QString("Historical data loaded successfully!\n\n"
+                       "File: %1\n"
+                       "Bars: %2\n\n"
+                       "Price chart is now displayed in the 'Price Chart' tab.")
+                       .arg(fileName)
+                       .arg(m_historicalData->size()));
+        } else {
+            setStatus("Error loading data!");
+            QMessageBox::critical(this, "Error", 
+                "Failed to load or parse CSV file!\n\n"
+                "Please ensure the file format is:\n"
+                "Date,Open,High,Low,Close,Volume");
+        }
     }
 }
 
@@ -228,6 +286,20 @@ void MainWindow::displayResults()
     // TODO: Display performance metrics in results panel
     
     setStatus("Displaying backtest results...");
+}
+
+void MainWindow::displayPriceChart()
+{
+    if (!m_historicalData || !m_historicalData->isValid()) {
+        return;
+    }
+
+    // Get the filename for chart title
+    QFileInfo fileInfo(m_currentDataPath);
+    QString title = QString("Price History - %1").arg(fileInfo.baseName());
+
+    // Display the price data in the chart
+    m_priceChart->displayPriceData(m_historicalData->getAllBars(), title);
 }
 
 void MainWindow::setStatus(const QString& message)
