@@ -7,7 +7,7 @@
 namespace core {
 
 class HistoricalData;
-class Strategy;
+class TradingStrategy;
 class Portfolio;
 class ExecutionSimulator;
 
@@ -57,7 +57,7 @@ public:
 
 private:
     std::unique_ptr<HistoricalData> m_historicalData;
-    std::unique_ptr<Strategy> m_strategy;
+    std::unique_ptr<TradingStrategy> m_strategy;
     std::unique_ptr<Portfolio> m_portfolio;
     std::unique_ptr<ExecutionSimulator> m_executionSimulator;
                        

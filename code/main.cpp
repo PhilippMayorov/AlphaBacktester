@@ -15,6 +15,6 @@ int main(int argc, char *argv[])
     MainWindow window;
     window.show();
     
-     // Start the main event loopgi
+    // Start the main event loop
     return app.exec();
 }

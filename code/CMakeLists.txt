@@ -22,6 +22,8 @@ qt_add_executable(BacktestTradingSimulator
     MainWindow.h
     MainWindow.cpp
     mainwindow.ui
+    StrategyParameterDialog.h
+    StrategyParameterDialog.cpp
 )
 
 target_include_directories(BacktestTradingSimulator PRIVATE

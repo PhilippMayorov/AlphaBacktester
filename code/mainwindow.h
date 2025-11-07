@@ -2,9 +2,12 @@
 
 #include <QMainWindow>
 #include <memory>
+#include <vector>
+#include <utility>
 
 namespace core {
     class BacktestEngine;
+    class TradingStrategy;
 }
 
 namespace report {
@@ -62,9 +65,11 @@ private:
     
     std::unique_ptr<core::BacktestEngine> m_backtestEngine;
     std::unique_ptr<report::ReportGenerator> m_reportGenerator;
+    std::unique_ptr<core::TradingStrategy> m_selectedStrategy;
 
     QString m_currentDataPath;
     QString m_currentStrategy;
+    std::vector<std::pair<std::string, double>> m_strategyParameters;
 
     /**
      * @brief Initialize UI components and connections

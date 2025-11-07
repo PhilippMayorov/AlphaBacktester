@@ -1,6 +1,8 @@
 #include "MainWindow.h"
 #include "ui_mainwindow.h"
+#include "StrategyParameterDialog.h"
 #include "./core/BacktestEngine.h"
+#include "./core/Strategy.h"
 #include "./core/StrategyFactory.h"
 #include "./report/ReportGenerator.h"
 
@@ -53,7 +55,7 @@ void MainWindow::onLoadDataClicked()
 {
     // Construct path to project's data directory
     // Assumes executable is run from build directory, so go up one level to code/, then into data/
-    QString projectDataPath = QDir::currentPath() + "/../data";
+    QString projectDataPath = QDir::currentPath() + "/data";
     
     // Normalize the path (resolve ".." and make it clean)
     QDir dataDir(projectDataPath);
@@ -111,12 +113,43 @@ void MainWindow::onSelectStrategyClicked()
     );
 
     if (ok && !strategy.isEmpty()) {
-        m_currentStrategy = strategy;
-        setStatus("Strategy selected: " + strategy);
-        ui->btnRunBacktest->setEnabled(true);
+        // Open parameter dialog for the selected strategy
+        StrategyParameterDialog paramDialog(strategy, this);
         
-        QMessageBox::information(this, "Success", 
-            "Strategy '" + strategy + "' selected!");
+        if (paramDialog.exec() == QDialog::Accepted) {
+            // Get parameters from dialog
+            m_strategyParameters = paramDialog.getParameters();
+            
+            // Create strategy instance with parameters
+            m_selectedStrategy = core::StrategyFactory::createStrategy(strategy.toStdString());
+            
+            if (m_selectedStrategy) {
+                // Apply user-configured parameters
+                m_selectedStrategy->setParameters(m_strategyParameters);
+                
+                // Store strategy name
+                m_currentStrategy = strategy;
+                
+                // Update UI state
+                setStatus(QString("Strategy configured: %1").arg(QString::fromStdString(m_selectedStrategy->getName())));
+                ui->btnRunBacktest->setEnabled(true);
+                
+                // Build parameter summary for user feedback
+                QString paramSummary = "Strategy: " + strategy + "\n\nParameters:\n";
+                for (const auto& [name, value] : m_strategyParameters) {
+                    paramSummary += QString::fromStdString(name) + ": " + QString::number(value) + "\n";
+                }
+                
+                if (m_strategyParameters.empty()) {
+                    paramSummary += "(No configurable parameters)";
+                }
+                
+                QMessageBox::information(this, "Strategy Configured", paramSummary);
+            } else {
+                QMessageBox::critical(this, "Error", 
+                    "Failed to create strategy instance!");
+            }
+        }
     }
 }
 
@@ -125,6 +158,12 @@ void MainWindow::onRunBacktestClicked()
     if (m_currentDataPath.isEmpty() || m_currentStrategy.isEmpty()) {
         QMessageBox::warning(this, "Error", 
             "Please load data and select a strategy first!");
+        return;
+    }
+
+    if (!m_selectedStrategy) {
+        QMessageBox::warning(this, "Error", 
+            "Strategy not properly configured!");
         return;
     }
 
@@ -138,6 +177,9 @@ void MainWindow::onRunBacktestClicked()
         10000.0 // Initial cash
     );
 
+    // Note: The strategy in the engine should use the parameters
+    // that were configured via the dialog (stored in m_selectedStrategy)
+    
     // Run backtest
     bool success = m_backtestEngine->run();
 
