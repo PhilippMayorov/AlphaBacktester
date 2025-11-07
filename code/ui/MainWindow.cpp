@@ -225,14 +225,26 @@ void MainWindow::onRunBacktestClicked()
         return;
     }
 
+    // Read starting equity from UI (with validation)
+    double startingEquity = ui->spinStartingEquity->value();
+    
+    // Additional validation: ensure positive value (spinbox should handle this, but double-check)
+    if (startingEquity <= 0.0) {
+        QMessageBox::warning(this, "Invalid Input",
+            "Starting equity must be greater than zero.\n"
+            "Using default value of $10,000.");
+        startingEquity = 10000.0;
+        ui->spinStartingEquity->setValue(startingEquity);
+    }
+
     setStatus("Running backtest...");
     ui->btnRunBacktest->setEnabled(false);
 
-    // Initialize backtest engine
+    // Initialize backtest engine with user-specified equity
     m_backtestEngine->initialize(
         m_currentDataPath.toStdString(),
         m_currentStrategy.toStdString(),
-        10000.0 // Initial cash
+        startingEquity  // ← Now using value from UI instead of hardcoded 10000.0
     );
 
     // Note: The strategy in the engine should use the parameters
@@ -246,7 +258,9 @@ void MainWindow::onRunBacktestClicked()
         displayResults();
         ui->btnExportResults->setEnabled(true);
         
-        QMessageBox::information(this, "Success", "Backtest completed!");
+        QMessageBox::information(this, "Success", 
+            QString("Backtest completed with starting equity: $%1")
+                .arg(startingEquity, 0, 'f', 2));
     } else {
         setStatus("Backtest failed!");
         QMessageBox::critical(this, "Error", "Backtest failed to complete!");
@@ -282,10 +296,100 @@ void MainWindow::updateProgress()
 
 void MainWindow::displayResults()
 {
-    // TODO: Display equity curve in chartView
-    // TODO: Display performance metrics in results panel
+    if (!m_backtestEngine) {
+        return;
+    }
     
     setStatus("Displaying backtest results...");
+    
+    // Get results from backtest engine
+    const auto& trades = m_backtestEngine->getTrades();
+    double startingEquity = m_backtestEngine->getStartingEquity();
+    double endingEquity = m_backtestEngine->getEndingEquity();
+    double totalReturn = m_backtestEngine->getTotalReturn();
+    int tradeCount = static_cast<int>(trades.size());
+    
+    // Build HTML report for performance metrics
+    QString html;
+    html += "<!DOCTYPE HTML>";
+    html += "<html><head><style>";
+    html += "body { font-family: Arial, sans-serif; margin: 10px; }";
+    html += "h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 5px; }";
+    html += "h3 { color: #34495e; margin-top: 20px; }";
+    html += ".summary { background-color: #ecf0f1; padding: 15px; border-radius: 5px; margin: 10px 0; }";
+    html += ".metric { margin: 8px 0; }";
+    html += ".label { font-weight: bold; color: #2c3e50; }";
+    html += ".value { color: #27ae60; font-weight: bold; }";
+    html += ".negative { color: #e74c3c; }";
+    html += "table { width: 100%; border-collapse: collapse; margin-top: 10px; }";
+    html += "th { background-color: #3498db; color: white; padding: 10px; text-align: left; }";
+    html += "td { padding: 8px; border-bottom: 1px solid #bdc3c7; }";
+    html += "tr:nth-child(even) { background-color: #f9f9f9; }";
+    html += ".buy { color: #27ae60; font-weight: bold; }";
+    html += ".sell { color: #e74c3c; font-weight: bold; }";
+    html += "</style></head><body>";
+    
+    // Summary Section
+    html += "<h2>Backtest Performance Summary</h2>";
+    html += "<div class='summary'>";
+    html += QString("<div class='metric'><span class='label'>Starting Equity:</span> <span class='value'>$%1</span></div>")
+                .arg(startingEquity, 0, 'f', 2);
+    html += QString("<div class='metric'><span class='label'>Ending Equity:</span> <span class='value%1'>$%2</span></div>")
+                .arg(endingEquity < startingEquity ? " negative" : "")
+                .arg(endingEquity, 0, 'f', 2);
+    html += QString("<div class='metric'><span class='label'>Total Return:</span> <span class='value%1'>%2%</span></div>")
+                .arg(totalReturn < 0 ? " negative" : "")
+                .arg(totalReturn, 0, 'f', 2);
+    html += QString("<div class='metric'><span class='label'>Number of Trades:</span> <span class='value'>%1</span></div>")
+                .arg(tradeCount);
+    html += "</div>";
+    
+    // Trade History Section
+    if (tradeCount > 0) {
+        html += "<h3>Trade History</h3>";
+        html += "<table>";
+        html += "<tr><th>Timestamp</th><th>Action</th><th>Quantity</th><th>Price</th><th>Cash</th><th>Equity</th><th>P&L</th></tr>";
+        
+        for (const auto& trade : trades) {
+            // Format timestamp
+            QDateTime dt = QDateTime::fromSecsSinceEpoch(trade.timestamp);
+            QString timeStr = dt.toString("yyyy-MM-dd hh:mm");
+            
+            // Format action with color
+            QString actionClass = (trade.action == "BUY") ? "buy" : "sell";
+            
+            html += "<tr>";
+            html += QString("<td>%1</td>").arg(timeStr);
+            html += QString("<td class='%1'>%2</td>").arg(actionClass).arg(QString::fromStdString(trade.action));
+            html += QString("<td>%1</td>").arg(trade.quantity);
+            html += QString("<td>$%1</td>").arg(trade.price, 0, 'f', 2);
+            html += QString("<td>$%1</td>").arg(trade.cash, 0, 'f', 2);
+            html += QString("<td>$%1</td>").arg(trade.equity, 0, 'f', 2);
+            html += QString("<td class='%1'>$%2</td>")
+                        .arg(trade.pnl < 0 ? "negative" : "")
+                        .arg(trade.pnl, 0, 'f', 2);
+            html += "</tr>";
+        }
+        
+        html += "</table>";
+    } else {
+        html += "<h3>Trade History</h3>";
+        html += "<p><i>No trades were executed during this backtest period.</i></p>";
+        html += "<p>This could mean:</p>";
+        html += "<ul>";
+        html += "<li>The strategy did not generate any buy/sell signals</li>";
+        html += "<li>Insufficient data for the strategy's parameters (e.g., moving average windows too large)</li>";
+        html += "<li>Insufficient capital to execute trades</li>";
+        html += "</ul>";
+    }
+    
+    html += "</body></html>";
+    
+    // Display in the Performance Metrics tab
+    ui->txtPerformanceMetrics->setHtml(html);
+    
+    // Switch to Performance Metrics tab
+    ui->tabWidget->setCurrentIndex(2);  // Index 2 is Performance Metrics tab
 }
 
 void MainWindow::displayPriceChart()

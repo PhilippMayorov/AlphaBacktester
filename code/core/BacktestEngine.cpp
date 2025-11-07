@@ -11,6 +11,8 @@ namespace core {
 BacktestEngine::BacktestEngine()
     : m_isRunning(false)
     , m_progress(0.0)
+    , m_startingEquity(0.0)
+    , m_endingEquity(0.0)
 {
 }
 
@@ -38,14 +40,16 @@ void BacktestEngine::initialize(const std::string& dataPath,
     // Prepare execution simulator
     m_executionSimulator = std::make_unique<ExecutionSimulator>();
 
-    // Reset progress
+    // Reset progress and trade history
     m_progress = 0.0;
+    m_trades.clear();
+    m_startingEquity = initialCash;
+    m_endingEquity = initialCash;
 }
 
 /**
  * Run the backtest simulation
- * Returns true if the backtest can run.
- * Currently, the simulation loop is a placeholder (TODO).
+ * Iterates through historical data, generates signals, executes trades, and tracks portfolio.
  */
 bool BacktestEngine::run()
 {
@@ -54,18 +58,90 @@ bool BacktestEngine::run()
         return false;
     }
 
+    if (!m_historicalData->isValid() || m_historicalData->size() == 0) {
+        return false;
+    }
+
     m_isRunning = true;
     m_progress = 0.0;
+    m_trades.clear();
 
-    // TODO: Implement simulation loop
-    // 1. Iterate through historical data
-    // 2. Generate strategy signals
-    // 3. Simulate execution with slippage/costs
-    // 4. Update portfolio
-    // 5. Record equity curve
+    const size_t totalBars = m_historicalData->size();
+    const std::string symbol = "STOCK";  // Generic symbol for now
+    const auto& allBars = m_historicalData->getAllBars();  // Get reference to all bars
+    
+    // Iterate through each price bar
+    for (size_t i = 0; i < totalBars && m_isRunning; ++i) {
+        const PriceBar& bar = m_historicalData->getBar(i);
+        
+        // Update portfolio with current prices
+        m_portfolio->updatePrices(symbol, bar.close);
+        
+        // Generate trading signal from strategy
+        Signal signal = m_strategy->generateSignal(allBars, i);
+        
+        // Execute trades based on signal
+        if (signal == Signal::BUY) {
+            // Calculate how many shares we can buy with available cash
+            double availableCash = m_portfolio->getCash();
+            int sharesToBuy = static_cast<int>(availableCash / bar.close);
+            
+            if (sharesToBuy > 0) {
+                bool success = m_portfolio->buy(symbol, sharesToBuy, bar.close);
+                
+                if (success) {
+                    // Record the trade
+                    Trade trade;
+                    trade.timestamp = bar.timestamp;
+                    trade.action = "BUY";
+                    trade.quantity = sharesToBuy;
+                    trade.price = bar.close;
+                    trade.cash = m_portfolio->getCash();
+                    trade.equity = m_portfolio->getEquity();
+                    trade.pnl = m_portfolio->getTotalPnL();
+                    
+                    m_trades.push_back(trade);
+                }
+            }
+        }
+        else if (signal == Signal::SELL) {
+            // Find current position and sell all shares
+            const auto& positions = m_portfolio->getPositions();
+            
+            for (const auto& pos : positions) {
+                if (pos.symbol == symbol && pos.shares > 0) {
+                    bool success = m_portfolio->sell(symbol, pos.shares, bar.close);
+                    
+                    if (success) {
+                        // Record the trade
+                        Trade trade;
+                        trade.timestamp = bar.timestamp;
+                        trade.action = "SELL";
+                        trade.quantity = pos.shares;
+                        trade.price = bar.close;
+                        trade.cash = m_portfolio->getCash();
+                        trade.equity = m_portfolio->getEquity();
+                        trade.pnl = m_portfolio->getTotalPnL();
+                        
+                        m_trades.push_back(trade);
+                    }
+                    break;  // Only one position per symbol for now
+                }
+            }
+        }
+        
+        // Record equity for equity curve
+        m_portfolio->recordEquity();
+        
+        // Update progress
+        m_progress = static_cast<double>(i + 1) / totalBars;
+    }
 
     m_isRunning = false;
     m_progress = 1.0;
+    
+    // Store final equity
+    m_endingEquity = m_portfolio->getEquity();
 
     return true;
 }
@@ -85,6 +161,29 @@ bool BacktestEngine::isRunning() const
 void BacktestEngine::stop()
 {
     m_isRunning = false;
+}
+
+const std::vector<Trade>& BacktestEngine::getTrades() const
+{
+    return m_trades;
+}
+
+double BacktestEngine::getStartingEquity() const
+{
+    return m_startingEquity;
+}
+
+double BacktestEngine::getEndingEquity() const
+{
+    return m_endingEquity;
+}
+
+double BacktestEngine::getTotalReturn() const
+{
+    if (m_startingEquity == 0.0) {
+        return 0.0;
+    }
+    return ((m_endingEquity - m_startingEquity) / m_startingEquity) * 100.0;
 }
 
 } // namespace core

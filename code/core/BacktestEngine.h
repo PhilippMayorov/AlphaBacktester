@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <ctime>
 
 namespace core {
 
@@ -10,6 +11,21 @@ class HistoricalData;
 class TradingStrategy;
 class Portfolio;
 class ExecutionSimulator;
+
+/**
+ * @brief Represents a single executed trade
+ */
+struct Trade {
+    std::time_t timestamp;
+    std::string action;  // "BUY" or "SELL"
+    int quantity;
+    double price;
+    double cash;
+    double equity;
+    double pnl;
+
+    Trade() : timestamp(0), quantity(0), price(0.0), cash(0.0), equity(0.0), pnl(0.0) {}
+};
 
 /**
  * @brief Core orchestrator that runs the backtest simulation loop
@@ -55,6 +71,26 @@ public:
      */
     void stop();
 
+    /**
+     * @brief Get all executed trades
+     */
+    const std::vector<Trade>& getTrades() const;
+
+    /**
+     * @brief Get starting equity
+     */
+    double getStartingEquity() const;
+
+    /**
+     * @brief Get ending equity
+     */
+    double getEndingEquity() const;
+
+    /**
+     * @brief Get total return percentage
+     */
+    double getTotalReturn() const;
+
 private:
     std::unique_ptr<HistoricalData> m_historicalData;
     std::unique_ptr<TradingStrategy> m_strategy;
@@ -63,6 +99,9 @@ private:
                        
     bool m_isRunning;
     double m_progress;
+    std::vector<Trade> m_trades;
+    double m_startingEquity;
+    double m_endingEquity;
 };
 
 } // namespace core
