@@ -1,5 +1,5 @@
 #include "ChartWidget.h"
-#include "core/HistoricalData.h"
+#include "../core/HistoricalData.h"
 #include <QDateTime>
 #include <QVBoxLayout>
 #include <algorithm>

@@ -2,11 +2,11 @@
 #include "ui_mainwindow.h"
 #include "StrategyParameterDialog.h"
 #include "ChartWidget.h"
-#include "./core/BacktestEngine.h"
-#include "./core/Strategy.h"
-#include "./core/StrategyFactory.h"
-#include "./core/HistoricalData.h"
-#include "./report/ReportGenerator.h"
+#include "../core/BacktestEngine.h"
+#include "../core/Strategy.h"
+#include "../core/StrategyFactory.h"
+#include "../core/HistoricalData.h"
+#include "../report/ReportGenerator.h"
 
 #include <QFileDialog>
 #include <QMessageBox>

@@ -19,17 +19,18 @@ add_subdirectory(report)
 qt_add_executable(BacktestTradingSimulator
     MACOSX_BUNDLE
     main.cpp
-    MainWindow.h
-    MainWindow.cpp
-    mainwindow.ui
-    StrategyParameterDialog.h
-    StrategyParameterDialog.cpp
-    ChartWidget.h
-    ChartWidget.cpp
+    ui/MainWindow.h
+    ui/MainWindow.cpp
+    ui/mainwindow.ui
+    ui/StrategyParameterDialog.h
+    ui/StrategyParameterDialog.cpp
+    ui/ChartWidget.h
+    ui/ChartWidget.cpp
 )
 
 target_include_directories(BacktestTradingSimulator PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui
 )
 
 # Link Qt libraries and other layers
