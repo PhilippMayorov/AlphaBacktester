@@ -8,6 +8,7 @@ cmake-build-*/
 out/
 .github/
 .vscode/
+.qtcreator/
 
 # DO NOT ignore .github/ - keep instructions
 
