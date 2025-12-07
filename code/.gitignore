@@ -12,7 +12,6 @@ out/
 
 # DO NOT ignore .github/ - keep instructions
 
-
 *~
 *.autosave
 *.a

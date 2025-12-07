@@ -2,6 +2,8 @@
 add_library(BTS_Report STATIC
     ReportGenerator.h
     ReportGenerator.cpp
+    ParameterManager.h
+    ParameterManager.cpp
 )
 
 target_include_directories(BTS_Report PUBLIC
