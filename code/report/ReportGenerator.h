@@ -2,9 +2,11 @@
 
 #include <string>
 #include <vector>
+#include <ctime>
 
 namespace core {
     class Portfolio;
+    struct Trade;
 }
 
 namespace report {
@@ -70,12 +72,34 @@ public:
 
     /**
      * @brief Export all trades to CSV
-     * @param portfolio Portfolio containing trade history
+     * @param trades Vector of trade history
      * @param filePath Output CSV file path
      * @return True if export succeeded
      */
-    bool exportTrades(const core::Portfolio& portfolio, 
+    bool exportTrades(const std::vector<core::Trade>& trades, 
                      const std::string& filePath) const;
+
+    /**
+     * @brief Export equity curve with timestamps to CSV
+     * @param equityData Vector of (timestamp, equity) pairs
+     * @param filePath Output CSV file path
+     * @return True if export succeeded
+     */
+    bool exportEquityCurveWithTime(const std::vector<std::pair<std::time_t, double>>& equityData,
+                                   const std::string& filePath) const;
+
+    /**
+     * @brief Export performance summary with trade details
+     * @param trades Vector of trade history
+     * @param startingEquity Initial equity value
+     * @param endingEquity Final equity value
+     * @param filePath Output text file path
+     * @return True if export succeeded
+     */
+    bool exportDetailedSummary(const std::vector<core::Trade>& trades,
+                              double startingEquity,
+                              double endingEquity,
+                              const std::string& filePath) const;
 
 private:
     /**

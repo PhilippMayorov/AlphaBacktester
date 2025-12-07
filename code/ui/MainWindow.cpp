@@ -14,6 +14,7 @@
 #include <QTimer>
 #include <QDir>
 #include <QFileInfo>
+#include <QDateTime>
 #include <QDebug>
 
 // MainWindow Implementation
@@ -272,19 +273,93 @@ void MainWindow::onRunBacktestClicked()
 
 void MainWindow::onExportResultsClicked()
 {
-     // Let user choose export directory
+    if (!m_backtestEngine) {
+        QMessageBox::warning(this, "Error", 
+            "No backtest results to export. Please run a backtest first!");
+        return;
+    }
+
+    const auto& trades = m_backtestEngine->getTrades();
+    if (trades.empty()) {
+        QMessageBox::warning(this, "No Trades", 
+            "No trades were executed during the backtest. Nothing to export.");
+        return;
+    }
+
+    // Let user choose export directory
     QString dirPath = QFileDialog::getExistingDirectory(
         this,
         "Select Export Directory",
-        "",
+        QDir::homePath() + "/Desktop",
         QFileDialog::ShowDirsOnly
     );
 
-    if (!dirPath.isEmpty()) {
-        // TODO: Export equity curve and performance summary
-        setStatus("Results exported to: " + dirPath);
-        QMessageBox::information(this, "Success", 
-            "Results exported successfully!");
+    if (dirPath.isEmpty()) {
+        return;  // User cancelled
+    }
+
+    // Create timestamp for folder name
+    QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
+    QString strategyName = m_currentStrategy.replace(" ", "_");
+    
+    // Create strategy-specific folder
+    QString strategyFolder = dirPath + "/" + strategyName + "_" + timestamp;
+    QDir dir;
+    if (!dir.mkpath(strategyFolder)) {
+        QMessageBox::critical(this, "Error", 
+            "Failed to create export folder. Please check directory permissions.");
+        return;
+    }
+
+    // Export trades to CSV inside the strategy folder
+    QString tradesPath = strategyFolder + "/trades.csv";
+    bool tradesExported = m_reportGenerator->exportTrades(
+        trades, 
+        tradesPath.toStdString()
+    );
+
+    // Export equity curve to CSV inside the strategy folder
+    QString equityPath = strategyFolder + "/equity_curve.csv";
+    auto equityData = m_backtestEngine->getEquityCurveData();
+    
+    // Convert to time_t format for export
+    std::vector<std::pair<std::time_t, double>> equityWithTime;
+    for (const auto& [msTimestamp, equity] : equityData) {
+        std::time_t timestamp = static_cast<std::time_t>(msTimestamp / 1000);
+        equityWithTime.push_back({timestamp, equity});
+    }
+    
+    bool equityExported = m_reportGenerator->exportEquityCurveWithTime(
+        equityWithTime,
+        equityPath.toStdString()
+    );
+
+    // Export detailed summary inside the strategy folder
+    QString summaryPath = strategyFolder + "/summary.txt";
+    bool summaryExported = m_reportGenerator->exportDetailedSummary(
+        trades,
+        m_backtestEngine->getStartingEquity(),
+        m_backtestEngine->getEndingEquity(),
+        summaryPath.toStdString()
+    );
+
+    // Report results to user
+    if (tradesExported && equityExported && summaryExported) {
+        setStatus("Results exported to: " + strategyFolder);
+        
+        QString message = "Successfully exported to folder:\n\n";
+        message += QFileInfo(strategyFolder).fileName() + "/\n\n";
+        message += "Files created:\n";
+        message += "• trades.csv\n";
+        message += "• equity_curve.csv\n";
+        message += "• summary.txt\n\n";
+        message += "Location: " + dirPath;
+        
+        QMessageBox::information(this, "Export Successful", message);
+    } else {
+        setStatus("Export failed!");
+        QMessageBox::critical(this, "Export Error", 
+            "Failed to export some files. Please check directory permissions.");
     }
 }
 

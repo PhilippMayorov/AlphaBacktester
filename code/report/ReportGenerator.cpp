@@ -1,9 +1,13 @@
 #include "ReportGenerator.h"
 #include "../core/Portfolio.h"
+#include "../core/BacktestEngine.h"
 #include <fstream>
 #include <cmath>
 #include <algorithm>
 #include <numeric>
+#include <iomanip>
+#include <sstream>
+#include <ctime>
 
 namespace report {
 
@@ -84,7 +88,7 @@ bool ReportGenerator::exportSummary(const PerformanceMetrics& metrics,
     return true;
 }
 
-bool ReportGenerator::exportTrades(const core::Portfolio& portfolio, 
+bool ReportGenerator::exportTrades(const std::vector<core::Trade>& trades, 
                                    const std::string& filePath) const
 {
     std::ofstream file(filePath);
@@ -92,17 +96,128 @@ bool ReportGenerator::exportTrades(const core::Portfolio& portfolio,
         return false;
     }
 
-     // Write position details and P&L to CSV
-    file << "Symbol,Shares,Entry Price,Current Price,P&L\n";
-    for (const auto& pos : portfolio.getPositions()) {
-        double pnl = (pos.currentPrice - pos.entryPrice) * pos.shares;
-        file << pos.symbol << ","
-             << pos.shares << ","
-             << pos.entryPrice << ","
-             << pos.currentPrice << ","
-             << pnl << "\n";
+    // Write CSV header
+    file << "Date,Time,Action,Quantity,Price,Cash After,Equity After,Cumulative PnL\n";
+    
+    // Write each trade
+    for (const auto& trade : trades) {
+        // Convert timestamp to readable date/time
+        std::tm* tm_info = std::localtime(&trade.timestamp);
+        char date_buffer[20];
+        char time_buffer[20];
+        std::strftime(date_buffer, 20, "%Y-%m-%d", tm_info);
+        std::strftime(time_buffer, 20, "%H:%M:%S", tm_info);
+        
+        file << date_buffer << ","
+             << time_buffer << ","
+             << trade.action << ","
+             << trade.quantity << ","
+             << std::fixed << std::setprecision(2) << trade.price << ","
+             << trade.cash << ","
+             << trade.equity << ","
+             << trade.pnl << "\n";
     }
 
+    file.close();
+    return true;
+}
+
+bool ReportGenerator::exportEquityCurveWithTime(const std::vector<std::pair<std::time_t, double>>& equityData,
+                                                const std::string& filePath) const
+{
+    std::ofstream file(filePath);
+    if (!file.is_open()) {
+        return false;
+    }
+
+    // Write CSV header
+    file << "Date,Time,Equity\n";
+    
+    // Write equity data with timestamps
+    for (const auto& [timestamp, equity] : equityData) {
+        std::tm* tm_info = std::localtime(&timestamp);
+        char date_buffer[20];
+        char time_buffer[20];
+        std::strftime(date_buffer, 20, "%Y-%m-%d", tm_info);
+        std::strftime(time_buffer, 20, "%H:%M:%S", tm_info);
+        
+        file << date_buffer << ","
+             << time_buffer << ","
+             << std::fixed << std::setprecision(2) << equity << "\n";
+    }
+
+    file.close();
+    return true;
+}
+
+bool ReportGenerator::exportDetailedSummary(const std::vector<core::Trade>& trades,
+                                            double startingEquity,
+                                            double endingEquity,
+                                            const std::string& filePath) const
+{
+    std::ofstream file(filePath);
+    if (!file.is_open()) {
+        return false;
+    }
+
+    // Calculate summary statistics
+    int totalTrades = trades.size();
+    int buyTrades = 0;
+    int sellTrades = 0;
+    double totalPnL = endingEquity - startingEquity;
+    double totalReturn = (totalPnL / startingEquity) * 100.0;
+
+    for (const auto& trade : trades) {
+        if (trade.action == "BUY") {
+            buyTrades++;
+        } else if (trade.action == "SELL") {
+            sellTrades++;
+        }
+    }
+
+    // Write summary report
+    file << "========================================\n";
+    file << "   BACKTEST PERFORMANCE SUMMARY\n";
+    file << "========================================\n\n";
+    
+    file << "EQUITY SUMMARY:\n";
+    file << "  Starting Equity: $" << std::fixed << std::setprecision(2) << startingEquity << "\n";
+    file << "  Ending Equity:   $" << endingEquity << "\n";
+    file << "  Total P&L:       $" << totalPnL << "\n";
+    file << "  Total Return:    " << totalReturn << "%\n\n";
+    
+    file << "TRADE SUMMARY:\n";
+    file << "  Total Trades:    " << totalTrades << "\n";
+    file << "  Buy Orders:      " << buyTrades << "\n";
+    file << "  Sell Orders:     " << sellTrades << "\n\n";
+
+    if (totalTrades > 0) {
+        file << "TRADE DETAILS:\n";
+        file << "  " << std::left << std::setw(20) << "Date/Time"
+             << std::setw(8) << "Action"
+             << std::setw(10) << "Quantity"
+             << std::setw(12) << "Price"
+             << std::setw(15) << "Equity After"
+             << std::setw(15) << "Cumul. P&L" << "\n";
+        file << "  " << std::string(80, '-') << "\n";
+
+        for (const auto& trade : trades) {
+            std::tm* tm_info = std::localtime(&trade.timestamp);
+            char datetime_buffer[30];
+            std::strftime(datetime_buffer, 30, "%Y-%m-%d %H:%M", tm_info);
+
+            file << "  " << std::left << std::setw(20) << datetime_buffer
+                 << std::setw(8) << trade.action
+                 << std::setw(10) << trade.quantity
+                 << "$" << std::setw(11) << std::fixed << std::setprecision(2) << trade.price
+                 << "$" << std::setw(14) << trade.equity
+                 << "$" << std::setw(14) << trade.pnl << "\n";
+        }
+    } else {
+        file << "No trades were executed during this backtest.\n";
+    }
+
+    file << "\n========================================\n";
     file.close();
     return true;
 }
