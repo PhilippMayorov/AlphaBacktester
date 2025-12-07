@@ -133,8 +133,8 @@ bool BacktestEngine::run()
             }
         }
         
-        // Record equity for equity curve
-        m_portfolio->recordEquity();
+        // Record equity for equity curve with timestamp
+        m_portfolio->recordEquity(bar.timestamp);
         
         // Update progress
         m_progress = static_cast<double>(i + 1) / totalBars;
@@ -187,6 +187,27 @@ double BacktestEngine::getTotalReturn() const
         return 0.0;
     }
     return ((m_endingEquity - m_startingEquity) / m_startingEquity) * 100.0;
+}
+
+std::vector<std::pair<long long, double>> BacktestEngine::getEquityCurveData() const
+{
+    if (!m_portfolio) {
+        return {};
+    }
+
+    // Get equity curve with timestamps from portfolio
+    const auto& equityWithTime = m_portfolio->getEquityCurveWithTime();
+    
+    // Convert to milliseconds for Qt charts
+    std::vector<std::pair<long long, double>> result;
+    result.reserve(equityWithTime.size());
+    
+    for (const auto& [timestamp, equity] : equityWithTime) {
+        long long msTimestamp = static_cast<long long>(timestamp) * 1000;
+        result.push_back(std::make_pair(msTimestamp, equity));
+    }
+    
+    return result;
 }
 
 } // namespace core

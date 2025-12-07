@@ -105,10 +105,24 @@ const std::vector<double>& Portfolio::getEquityCurve() const
     return m_equityCurve;
 }
 
+const std::vector<std::pair<std::time_t, double>>& Portfolio::getEquityCurveWithTime() const
+{
+    // Return recorded equity values with timestamps
+    return m_equityCurveWithTime;
+}
+
 void Portfolio::recordEquity()
 {
     // Save the current equity value to the equity curve
     m_equityCurve.push_back(getEquity());
+}
+
+void Portfolio::recordEquity(std::time_t timestamp)
+{
+    // Save the current equity value with timestamp
+    double currentEquity = getEquity();
+    m_equityCurve.push_back(currentEquity);
+    m_equityCurveWithTime.push_back(std::make_pair(timestamp, currentEquity));
 }
 
 double Portfolio::getTotalPnL() const

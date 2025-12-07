@@ -4,6 +4,7 @@
 #include <QChartView>
 #include <QChart>
 #include <QLineSeries>
+#include <QScatterSeries>
 #include <QDateTimeAxis>
 #include <QValueAxis>
 #include <vector>
@@ -16,6 +17,7 @@ QT_END_NAMESPACE
 // Forward declarations
 namespace core {
     struct PriceBar;
+    struct Trade;
 }
 
 /**
@@ -51,6 +53,16 @@ public:
      * @param title Chart title to display
      */
     void displayEquityCurve(const std::vector<std::pair<qint64, double>>& equityData, const QString& title = "Equity Curve");
+
+    /**
+     * @brief Display equity curve with buy/sell trade markers
+     * @param equityData Vector of (timestamp, equity) pairs
+     * @param trades Vector of trade data with timestamps and actions
+     * @param title Chart title to display
+     */
+    void displayEquityCurveWithTrades(const std::vector<std::pair<qint64, double>>& equityData,
+                                      const std::vector<core::Trade>& trades,
+                                      const QString& title = "Equity Curve");
 
     /**
      * @brief Display generic time-series data

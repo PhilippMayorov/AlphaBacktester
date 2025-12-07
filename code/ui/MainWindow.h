@@ -92,7 +92,16 @@ private:
      * @brief Update status bar message
      */
     void setStatus(const QString& message);
+    
+    /**
+     * @brief Display price chart from loaded data
+     */
     void displayPriceChart();
+
+    /**
+     * @brief Display equity curve chart from backtest results
+     */
+    void displayEquityCurve();
 
 private:
 };

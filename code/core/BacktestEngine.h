@@ -91,6 +91,11 @@ public:
      */
     double getTotalReturn() const;
 
+    /**
+     * @brief Get equity curve data with timestamps (in milliseconds)
+     */
+    std::vector<std::pair<long long, double>> getEquityCurveData() const;
+
 private:
     std::unique_ptr<HistoricalData> m_historicalData;
     std::unique_ptr<TradingStrategy> m_strategy;

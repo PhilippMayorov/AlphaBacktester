@@ -72,9 +72,19 @@ public:
     const std::vector<double>& getEquityCurve() const;
 
     /**
+     * @brief Get equity curve with timestamps
+     */
+    const std::vector<std::pair<std::time_t, double>>& getEquityCurveWithTime() const;
+
+    /**
      * @brief Record current equity in the curve
      */
     void recordEquity();
+
+    /**
+     * @brief Record current equity with timestamp
+     */
+    void recordEquity(std::time_t timestamp);
 
     /**
      * @brief Get total profit/loss
@@ -86,6 +96,7 @@ private:
     double m_initialCash;
     std::vector<Position> m_positions;
     std::vector<double> m_equityCurve;
+    std::vector<std::pair<std::time_t, double>> m_equityCurveWithTime;
 
     Position* findPosition(const std::string& symbol);
 };

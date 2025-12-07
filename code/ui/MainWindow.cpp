@@ -411,6 +411,9 @@ void MainWindow::displayResults()
     // Display in the Performance Metrics tab
     ui->txtPerformanceMetrics->setHtml(html);
     
+    // Display equity curve chart
+    displayEquityCurve();
+    
     // Switch to Performance Metrics tab
     ui->tabWidget->setCurrentIndex(2);  // Index 2 is Performance Metrics tab
 }
@@ -427,6 +430,36 @@ void MainWindow::displayPriceChart()
 
     // Display the price data in the chart
     m_priceChart->displayPriceData(m_historicalData->getAllBars(), title);
+}
+
+void MainWindow::displayEquityCurve()
+{
+    if (!m_backtestEngine) {
+        return;
+    }
+
+    // Get equity curve data from backtest engine
+    auto equityDataRaw = m_backtestEngine->getEquityCurveData();
+    
+    if (equityDataRaw.empty()) {
+        return;
+    }
+
+    // Convert to Qt types
+    std::vector<std::pair<qint64, double>> equityData;
+    equityData.reserve(equityDataRaw.size());
+    for (const auto& [timestamp, equity] : equityDataRaw) {
+        equityData.push_back(std::make_pair(static_cast<qint64>(timestamp), equity));
+    }
+
+    // Get trade data for buy/sell markers
+    const auto& trades = m_backtestEngine->getTrades();
+
+    // Build chart title with strategy info
+    QString title = QString("Equity Curve - %1").arg(m_currentStrategy);
+    
+    // Display the equity curve with trade markers
+    m_equityChart->displayEquityCurveWithTrades(equityData, trades, title);
 }
 
 void MainWindow::setStatus(const QString& message)
