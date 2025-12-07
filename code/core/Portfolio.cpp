@@ -15,6 +15,11 @@ Portfolio::~Portfolio() = default;
 
 bool Portfolio::buy(const std::string& symbol, int shares, double price)
 {
+    // Validate inputs
+    if (shares <= 0 || price <= 0.0) {
+        return false; // Invalid shares or price
+    }
+
     double cost = shares * price;
 
     if (cost > m_cash) {

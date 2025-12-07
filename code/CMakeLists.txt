@@ -15,6 +15,12 @@ qt_standard_project_setup()
 add_subdirectory(core)
 add_subdirectory(report)
 
+# Add tests subdirectory (optional, only if testing enabled)
+option(BUILD_TESTS "Build unit tests" ON)
+if(BUILD_TESTS)
+    add_subdirectory(tests)
+endif()
+
 # UI layer executable
 qt_add_executable(BacktestTradingSimulator
     MACOSX_BUNDLE
