@@ -240,15 +240,16 @@ void MainWindow::onRunBacktestClicked()
     setStatus("Running backtest...");
     ui->btnRunBacktest->setEnabled(false);
 
-    // Initialize backtest engine with user-specified equity
+    // Initialize backtest engine with pre-configured strategy
+    // Transfer ownership of the strategy to the engine
     m_backtestEngine->initialize(
         m_currentDataPath.toStdString(),
-        m_currentStrategy.toStdString(),
-        startingEquity  // ← Now using value from UI instead of hardcoded 10000.0
+        std::move(m_selectedStrategy),  // ← Transfer ownership of configured strategy
+        startingEquity
     );
 
-    // Note: The strategy in the engine should use the parameters
-    // that were configured via the dialog (stored in m_selectedStrategy)
+    // Note: m_selectedStrategy is now nullptr after move
+    // The strategy with user parameters is now owned by the engine
     
     // Run backtest
     bool success = m_backtestEngine->run();

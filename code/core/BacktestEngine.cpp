@@ -48,6 +48,34 @@ void BacktestEngine::initialize(const std::string& dataPath,
 }
 
 /**
+ * Initialize the backtest engine with a pre-configured strategy
+ * Use this when you want to pass a strategy with custom parameters already set.
+ */
+void BacktestEngine::initialize(const std::string& dataPath,
+                                std::unique_ptr<TradingStrategy> strategy,
+                                double initialCash)
+{
+    // Load historical market data from CSV
+    m_historicalData = std::make_unique<HistoricalData>();
+    m_historicalData->loadFromCSV(dataPath);
+
+    // Use the provided strategy (with its configured parameters)
+    m_strategy = std::move(strategy);
+
+    // Initialize portfolio with starting cash
+    m_portfolio = std::make_unique<Portfolio>(initialCash);
+
+    // Prepare execution simulator
+    m_executionSimulator = std::make_unique<ExecutionSimulator>();
+
+    // Reset progress and trade history
+    m_progress = 0.0;
+    m_trades.clear();
+    m_startingEquity = initialCash;
+    m_endingEquity = initialCash;
+}
+
+/**
  * Run the backtest simulation
  * Iterates through historical data, generates signals, executes trades, and tracks portfolio.
  */

@@ -82,13 +82,16 @@ private:
 };
 
 /**
- * @brief Mean Reversion Strategy (Placeholder for future implementation)
+ * @brief Mean Reversion Strategy
  * 
  * Generates signals based on mean reversion principle:
- * - BUY when price is significantly below its mean
- * - SELL when price is significantly above its mean
+ * - BUY when price is significantly below its mean (oversold)
+ * - SELL when price is significantly above its mean (overbought)
+ * - Uses z-score to measure distance from mean in standard deviations
  * 
- * TODO: Implement in Phase 2
+ * User-configurable parameters:
+ * - lookbackPeriod: Period for calculating mean and std deviation (default: 20)
+ * - deviationThreshold: Number of standard deviations for signal (default: 2.0)
  */
 class MeanReversionStrategy : public TradingStrategy {
 public:
@@ -105,13 +108,16 @@ private:
 };
 
 /**
- * @brief Momentum Strategy (Placeholder for future implementation)
+ * @brief Momentum Strategy
  * 
- * Generates signals based on price momentum:
+ * Generates signals based on price momentum using Rate of Change (ROC):
  * - BUY when momentum is positive and increasing
  * - SELL when momentum is negative or decreasing
+ * - Momentum calculated as percentage change over a period
  * 
- * TODO: Implement in Phase 2
+ * User-configurable parameters:
+ * - momentumPeriod: Period for momentum calculation (default: 14)
+ * - threshold: Minimum momentum value for signal generation (default: 0.0)
  */
 class MomentumStrategy : public TradingStrategy {
 public:

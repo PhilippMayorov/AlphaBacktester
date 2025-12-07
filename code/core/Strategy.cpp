@@ -83,62 +83,140 @@ double MovingAverageStrategy::calculateSMA(const std::vector<PriceBar>& bars, si
     return sum / period;
 }
 
-// ===== MeanReversionStrategy (Placeholder) =====
+// ===== MeanReversionStrategy =====
 
 MeanReversionStrategy::MeanReversionStrategy()
     : m_lookbackPeriod(20)
     , m_deviationThreshold(2.0)
 {
-    // TODO: Initialize mean reversion parameters
 }
 
 Signal MeanReversionStrategy::generateSignal(const std::vector<PriceBar>& bars, size_t currentIndex) const
 {
-    // TODO: Implement mean reversion logic in Phase 2
-    // For now, return HOLD
-    (void)bars;
-    (void)currentIndex;
+    // Need enough data for lookback period
+    if (currentIndex < static_cast<size_t>(m_lookbackPeriod)) {
+        return Signal::HOLD;
+    }
+
+    // Calculate mean and standard deviation over lookback period
+    double sum = 0.0;
+    for (int i = 0; i < m_lookbackPeriod; ++i) {
+        sum += bars[currentIndex - i].close;
+    }
+    double mean = sum / m_lookbackPeriod;
+
+    // Calculate standard deviation
+    double variance = 0.0;
+    for (int i = 0; i < m_lookbackPeriod; ++i) {
+        double diff = bars[currentIndex - i].close - mean;
+        variance += diff * diff;
+    }
+    double stdDev = std::sqrt(variance / m_lookbackPeriod);
+
+    // Current price
+    double currentPrice = bars[currentIndex].close;
+
+    // Calculate z-score (number of standard deviations from mean)
+    double zScore = (currentPrice - mean) / stdDev;
+
+    // Mean reversion logic:
+    // If price is significantly below mean (oversold), BUY
+    if (zScore < -m_deviationThreshold) {
+        return Signal::BUY;
+    }
+
+    // If price is significantly above mean (overbought), SELL
+    if (zScore > m_deviationThreshold) {
+        return Signal::SELL;
+    }
+
+    // Otherwise, hold
     return Signal::HOLD;
 }
 
 std::string MeanReversionStrategy::getName() const
 {
-    return "Mean Reversion (Not Implemented)";
+    return "Mean Reversion (" + std::to_string(m_lookbackPeriod) + "/" + 
+           std::to_string(m_deviationThreshold) + " SD)";
 }
 
 void MeanReversionStrategy::setParameters(const std::vector<std::pair<std::string, double>>& params)
 {
-    // TODO: Implement parameter setting in Phase 2
-    (void)params;
+    for (const auto& [key, value] : params) {
+        if (key == "lookbackPeriod" || key == "lookback") {
+            m_lookbackPeriod = static_cast<int>(value);
+            if (m_lookbackPeriod < 5) m_lookbackPeriod = 5;
+        } else if (key == "deviationThreshold" || key == "threshold") {
+            m_deviationThreshold = value;
+            if (m_deviationThreshold < 0.5) m_deviationThreshold = 0.5;
+        }
+    }
 }
 
-// ===== MomentumStrategy (Placeholder) =====
+// ===== MomentumStrategy =====
 
 MomentumStrategy::MomentumStrategy()
     : m_momentumPeriod(14)
     , m_threshold(0.0)
 {
-    // TODO: Initialize momentum parameters
 }
 
 Signal MomentumStrategy::generateSignal(const std::vector<PriceBar>& bars, size_t currentIndex) const
 {
-    // TODO: Implement momentum logic in Phase 2
-    // For now, return HOLD
-    (void)bars;
-    (void)currentIndex;
+    // Need enough data for momentum calculation
+    if (currentIndex < static_cast<size_t>(m_momentumPeriod)) {
+        return Signal::HOLD;
+    }
+
+    // Calculate momentum as Rate of Change (ROC)
+    // ROC = ((Current Price - Price N periods ago) / Price N periods ago) * 100
+    double currentPrice = bars[currentIndex].close;
+    double pastPrice = bars[currentIndex - m_momentumPeriod].close;
+    
+    double momentum = ((currentPrice - pastPrice) / pastPrice) * 100.0;
+
+    // Also check recent momentum trend (comparing current vs previous momentum)
+    if (currentIndex >= static_cast<size_t>(m_momentumPeriod + 1)) {
+        double prevPrice = bars[currentIndex - 1].close;
+        double prevPastPrice = bars[currentIndex - m_momentumPeriod - 1].close;
+        double prevMomentum = ((prevPrice - prevPastPrice) / prevPastPrice) * 100.0;
+
+        // BUY when momentum is positive and above threshold, and increasing
+        if (momentum > m_threshold && momentum > prevMomentum) {
+            return Signal::BUY;
+        }
+
+        // SELL when momentum is negative or below threshold, and decreasing
+        if (momentum < m_threshold || momentum < prevMomentum) {
+            return Signal::SELL;
+        }
+    } else {
+        // Simpler logic without trend comparison
+        if (momentum > m_threshold) {
+            return Signal::BUY;
+        } else if (momentum < m_threshold) {
+            return Signal::SELL;
+        }
+    }
+
     return Signal::HOLD;
 }
 
 std::string MomentumStrategy::getName() const
 {
-    return "Momentum (Not Implemented)";
+    return "Momentum (" + std::to_string(m_momentumPeriod) + " period)";
 }
 
 void MomentumStrategy::setParameters(const std::vector<std::pair<std::string, double>>& params)
 {
-    // TODO: Implement parameter setting in Phase 2
-    (void)params;
+    for (const auto& [key, value] : params) {
+        if (key == "momentumPeriod" || key == "period") {
+            m_momentumPeriod = static_cast<int>(value);
+            if (m_momentumPeriod < 5) m_momentumPeriod = 5;
+        } else if (key == "threshold") {
+            m_threshold = value;
+        }
+    }
 }
 
 // ===== BuyAndHoldStrategy =====
@@ -146,23 +224,24 @@ void MomentumStrategy::setParameters(const std::vector<std::pair<std::string, do
 BuyAndHoldStrategy::BuyAndHoldStrategy()
     : m_hasBought(false)
 {
-    // Initialize buy-and-hold state
 }
 
 Signal BuyAndHoldStrategy::generateSignal(const std::vector<PriceBar>& bars, size_t currentIndex) const
 {
-    // Buy on the first bar, then hold
-    if (currentIndex == 0) {
+    (void)bars;  // Unused parameter
+    
+    // Buy on the first bar only
+    if (!m_hasBought && currentIndex == 0) {
         m_hasBought = true;
         return Signal::BUY;
     }
-    // After initial buy, no further actions
+    
+    // After initial buy, always hold
     return Signal::HOLD;
 }
 
 std::string BuyAndHoldStrategy::getName() const
 {
-    // Simple, long-term investing strategy name
     return "Buy and Hold";
 }
 

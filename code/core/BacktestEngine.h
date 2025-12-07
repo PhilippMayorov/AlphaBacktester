@@ -44,10 +44,18 @@ public:
      * @param strategyName Name of the strategy to use
      * @param initialCash Starting portfolio cash
      */
-
-
     void initialize(const std::string& dataPath, 
                    const std::string& strategyName,
+                   double initialCash = 10000.0);
+
+    /**
+     * @brief Initialize the backtest with data and pre-configured strategy
+     * @param dataPath Path to historical CSV data
+     * @param strategy Pre-configured strategy instance (ownership transferred)
+     * @param initialCash Starting portfolio cash
+     */
+    void initialize(const std::string& dataPath,
+                   std::unique_ptr<TradingStrategy> strategy,
                    double initialCash = 10000.0);
 
     /**
