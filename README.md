@@ -10,3 +10,7 @@
 
 ## Youtube Video: 
 https://youtu.be/OxLGlAWSnPQ 
+
+### Note: 
+
+I know demo video should be 5-8min but there is alot of abstract topics I had to cover and I wanted to showcase all functionalities/mocktest of our project
