@@ -2,13 +2,13 @@
 
 https://youtu.be/OxLGlAWSnPQ
 
-# runing test: 
+## runing test: 
 
-# Navigate to build directory
+### Navigate to build directory
 cd build
 
-# Run Portfolio tests
+### Run Portfolio tests
 ./tests/portfolio_tests
 
-# Run BacktestEngine tests
+### Run BacktestEngine tests
 ./tests/backtest_engine_tests
