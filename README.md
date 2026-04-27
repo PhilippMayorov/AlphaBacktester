@@ -4,7 +4,7 @@ A desktop backtesting platform built for quant-style workflow: load historical O
 
 ## Front UI
 
-![Equity Curve View](../cs3307%20Demo%20pics/Screenshot%202025-12-18%20at%207.17.11%E2%80%AFPM.png)
+![Equity Curve View](cs3307%20Demo%20pics/Screenshot%202025-12-18%20at%207.17.11%E2%80%AFPM.png)
 
 Equity curve from the Moving Average strategy, with BUY (green) and SELL (red) markers plotted against portfolio value over time.
 
