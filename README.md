@@ -2,6 +2,12 @@
 
 A desktop backtesting platform built for quant-style workflow: load historical OHLCV data, run systematic strategies, simulate execution/portfolio accounting, and review results via charts and trade history. The project is structured with a clean core/report/UI split so strategies and analytics can evolve without UI rewrites.
 
+## Front UI
+
+![Equity Curve View](../cs3307%20Demo%20pics/Screenshot%202025-12-18%20at%207.17.11%E2%80%AFPM.png)
+
+Equity curve from the Moving Average strategy, with BUY (green) and SELL (red) markers plotted against portfolio value over time.
+
 ## Goals (Quant-Facing)
 
 - Provide a repeatable backtest loop from signal generation to portfolio PnL.
